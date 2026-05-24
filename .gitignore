@@ -1,0 +1,106 @@
+# ===================================================
+# ERP System - Global .gitignore
+# ===================================================
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+.env.production
+.env.production.local
+
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+.vagrant
+.venv
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Testing
+coverage/
+.nyc_output/
+*.lcov
+
+# Runtime data
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Docker
+.dockerignore
+docker-compose.local.yml
+
+# Git
+.git/
+.gitmodules
+
+# Misc
+*.bak
+*.tmp
+*.temp
+tmp/
+temp/
+
+# Prisma
+prisma/.env
+*.db
+*.sqlite
+*.sqlite-journal
+
+# Database dumps
+*.sql
+*.sql.gz
+*.dump
+
+# Generated files
+generated/
+dist/
+build/
+
+# Railway
+.railway/
+
+# Vercel
+.vercel/
+
+# System files
+.AppleDouble
+.LSOverride

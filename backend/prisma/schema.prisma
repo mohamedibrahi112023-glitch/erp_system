@@ -1,0 +1,666 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== AUTHENTICATION & USERS ====================
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  username  String     @unique
+  password  String
+  firstName String?
+  lastName  String?
+  phone     String?
+  avatar    String?
+  role      UserRole   @default(CASHIER)
+  isActive  Boolean    @default(true)
+  lastLogin DateTime?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  // Relations
+  activityLogs  ActivityLog[]
+  salesInvoices SalesInvoice[] @relation("SalesAgent")
+  purchaseOrders PurchaseOrder[] @relation("PurchaseAgent")
+
+  @@index([email])
+  @@index([role])
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  ACCOUNTANT
+  CASHIER
+  WAREHOUSE
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+// ==================== COMPANY SETTINGS ====================
+model Company {
+  id           String  @id @default(cuid())
+  name         String
+  email        String
+  phone        String?
+  website      String?
+  address      String?
+  city         String?
+  state        String?
+  zipCode      String?
+  country      String?
+  taxId        String?
+  logo         String?
+  currency     String  @default("USD")
+  timezone     String  @default("UTC")
+  language     String  @default("en")
+  taxRate      Float   @default(0.15)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([id])
+}
+
+// ==================== CUSTOMERS & SUPPLIERS ====================
+model Customer {
+  id              String   @id @default(cuid())
+  name            String
+  email           String?
+  phone           String?
+  address         String?
+  city            String?
+  state           String?
+  zipCode         String?
+  country         String?
+  taxId           String?
+  creditLimit     Float    @default(0)
+  accountBalance  Float    @default(0)
+  daysOverdue     Int      @default(0)
+  isActive        Boolean  @default(true)
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  salesInvoices   SalesInvoice[]
+  customerTransactions CustomerTransaction[]
+
+  @@index([email])
+  @@index([name])
+}
+
+model Supplier {
+  id              String   @id @default(cuid())
+  name            String
+  email           String?
+  phone           String?
+  address         String?
+  city            String?
+  state           String?
+  zipCode         String?
+  country         String?
+  taxId           String?
+  accountBalance  Float    @default(0)
+  daysOverdue     Int      @default(0)
+  isActive        Boolean  @default(true)
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  purchaseOrders  PurchaseOrder[]
+  purchaseInvoices PurchaseInvoice[]
+  supplierTransactions SupplierTransaction[]
+
+  @@index([email])
+  @@index([name])
+}
+
+model CustomerTransaction {
+  id        String   @id @default(cuid())
+  customerId String
+  type      String   // INVOICE, PAYMENT, CREDIT_NOTE
+  amount    Float
+  balance   Float
+  reference String?
+  notes     String?
+  createdAt DateTime @default(now())
+
+  // Relations
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([createdAt])
+}
+
+model SupplierTransaction {
+  id        String   @id @default(cuid())
+  supplierId String
+  type      String   // PURCHASE_ORDER, PAYMENT, DEBIT_NOTE
+  amount    Float
+  balance   Float
+  reference String?
+  notes     String?
+  createdAt DateTime @default(now())
+
+  // Relations
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@index([supplierId])
+  @@index([createdAt])
+}
+
+// ==================== INVENTORY MANAGEMENT ====================
+model Category {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  description String?
+  image     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  products  Product[]
+
+  @@index([name])
+}
+
+model Brand {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  logo      String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  products  Product[]
+}
+
+model Unit {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  symbol    String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  // Relations
+  products  Product[]
+}
+
+model Product {
+  id              String   @id @default(cuid())
+  sku             String   @unique
+  barcode         String?  @unique
+  name            String
+  description     String?
+  categoryId      String
+  brandId         String?
+  unitId          String
+  costPrice       Float
+  sellingPrice    Float
+  minimumStock    Int      @default(10)
+  maximumStock    Int      @default(1000)
+  reorderPoint    Int      @default(50)
+  totalQuantity   Int      @default(0)
+  isActive        Boolean  @default(true)
+  image           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  category        Category @relation(fields: [categoryId], references: [id])
+  brand           Brand?   @relation(fields: [brandId], references: [id])
+  unit            Unit     @relation(fields: [unitId], references: [id])
+  warehouseStocks WarehouseStock[]
+  salesItems      SalesInvoiceItem[]
+  purchaseItems   PurchaseOrderItem[]
+  stockMovements  StockMovement[]
+
+  @@index([sku])
+  @@index([categoryId])
+  @@index([name])
+}
+
+model Warehouse {
+  id        String   @id @default(cuid())
+  name      String
+  location  String?
+  address   String?
+  phone     String?
+  manager   String?
+  capacity  Float?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  stocks    WarehouseStock[]
+  transfers StockTransfer[]
+
+  @@index([name])
+}
+
+model WarehouseStock {
+  id          String   @id @default(cuid())
+  warehouseId String
+  productId   String
+  quantity    Int      @default(0)
+  lastUpdated DateTime @updatedAt
+
+  // Relations
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([warehouseId, productId])
+  @@index([warehouseId])
+  @@index([productId])
+}
+
+model StockMovement {
+  id          String   @id @default(cuid())
+  productId   String
+  warehouseId String?
+  type        StockMovementType // IN, OUT, ADJUSTMENT, TRANSFER
+  quantity    Int
+  reference   String?
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  // Relations
+  product     Product  @relation(fields: [productId], references: [id])
+
+  @@index([productId])
+  @@index([createdAt])
+}
+
+enum StockMovementType {
+  IN
+  OUT
+  ADJUSTMENT
+  TRANSFER
+}
+
+model StockTransfer {
+  id              String   @id @default(cuid())
+  fromWarehouseId String
+  toWarehouseId   String
+  status          TransferStatus @default(PENDING)
+  createdAt       DateTime @default(now())
+  completedAt     DateTime?
+  notes           String?
+
+  // Relations
+  fromWarehouse   Warehouse @relation("FromWarehouse", fields: [fromWarehouseId], references: [id])
+  toWarehouse     Warehouse @relation("ToWarehouse", fields: [toWarehouseId], references: [id])
+  items           StockTransferItem[]
+
+  @@index([fromWarehouseId])
+  @@index([toWarehouseId])
+}
+
+model StockTransferItem {
+  id       String @id @default(cuid())
+  transferId String
+  productId String
+  quantity Int
+
+  // Relations
+  transfer StockTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  @@index([transferId])
+}
+
+enum TransferStatus {
+  PENDING
+  IN_TRANSIT
+  RECEIVED
+  CANCELLED
+}
+
+// ==================== SALES MANAGEMENT ====================
+model SalesInvoice {
+  id              String   @id @default(cuid())
+  invoiceNumber   String   @unique
+  customerId      String
+  agentId         String
+  invoiceDate     DateTime
+  dueDate         DateTime?
+  status          InvoiceStatus @default(DRAFT)
+  subtotal        Float
+  taxAmount       Float
+  discountAmount  Float
+  totalAmount     Float
+  paidAmount      Float   @default(0)
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  customer        Customer @relation(fields: [customerId], references: [id])
+  agent           User     @relation("SalesAgent", fields: [agentId], references: [id])
+  items           SalesInvoiceItem[]
+  payments        Payment[]
+
+  @@index([invoiceNumber])
+  @@index([customerId])
+  @@index([invoiceDate])
+  @@index([status])
+}
+
+model SalesInvoiceItem {
+  id        String   @id @default(cuid())
+  invoiceId String
+  productId String
+  quantity  Int
+  unitPrice Float
+  discount  Float   @default(0)
+  taxAmount Float   @default(0)
+  lineTotal Float
+  createdAt DateTime @default(now())
+
+  // Relations
+  invoice   SalesInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  product   Product      @relation(fields: [productId], references: [id])
+
+  @@index([invoiceId])
+}
+
+model SalesReturn {
+  id              String   @id @default(cuid())
+  returnNumber    String   @unique
+  originalInvoiceId String?
+  customerId      String
+  returnDate      DateTime
+  reason          String?
+  totalAmount     Float
+  status          ReturnStatus @default(PENDING)
+  notes           String?
+  createdAt       DateTime @default(now())
+
+  @@index([returnNumber])
+  @@index([customerId])
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SUBMITTED
+  PAID
+  PARTIALLY_PAID
+  CANCELLED
+  OVERDUE
+}
+
+enum ReturnStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+// ==================== PURCHASE MANAGEMENT ====================
+model PurchaseOrder {
+  id              String   @id @default(cuid())
+  poNumber        String   @unique
+  supplierId      String
+  agentId         String
+  orderDate       DateTime
+  expectedDate    DateTime?
+  status          OrderStatus @default(DRAFT)
+  subtotal        Float
+  taxAmount       Float
+  discountAmount  Float
+  totalAmount     Float
+  paidAmount      Float   @default(0)
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  supplier        Supplier @relation(fields: [supplierId], references: [id])
+  agent           User     @relation("PurchaseAgent", fields: [agentId], references: [id])
+  items           PurchaseOrderItem[]
+  invoice         PurchaseInvoice?
+  payments        SupplierPayment[]
+
+  @@index([poNumber])
+  @@index([supplierId])
+  @@index([orderDate])
+}
+
+model PurchaseOrderItem {
+  id        String   @id @default(cuid())
+  poId      String
+  productId String
+  quantity  Int
+  unitPrice Float
+  discount  Float   @default(0)
+  taxAmount Float   @default(0)
+  lineTotal Float
+  receivedQty Int   @default(0)
+  createdAt DateTime @default(now())
+
+  // Relations
+  purchaseOrder PurchaseOrder @relation(fields: [poId], references: [id], onDelete: Cascade)
+  product       Product       @relation(fields: [productId], references: [id])
+
+  @@index([poId])
+}
+
+model PurchaseInvoice {
+  id              String   @id @default(cuid())
+  invoiceNumber   String   @unique
+  poId            String   @unique
+  supplierId      String
+  invoiceDate     DateTime
+  dueDate         DateTime?
+  status          PaymentStatus @default(PENDING)
+  subtotal        Float
+  taxAmount       Float
+  discountAmount  Float
+  totalAmount     Float
+  paidAmount      Float   @default(0)
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  purchaseOrder   PurchaseOrder @relation(fields: [poId], references: [id])
+  supplier        Supplier      @relation(fields: [supplierId], references: [id])
+  payments        SupplierPayment[]
+
+  @@index([invoiceNumber])
+  @@index([supplierId])
+}
+
+model PurchaseReturn {
+  id              String   @id @default(cuid())
+  returnNumber    String   @unique
+  invoiceId       String?
+  supplierId      String
+  returnDate      DateTime
+  reason          String?
+  totalAmount     Float
+  status          ReturnStatus @default(PENDING)
+  notes           String?
+  createdAt       DateTime @default(now())
+
+  @@index([returnNumber])
+  @@index([supplierId])
+}
+
+enum OrderStatus {
+  DRAFT
+  SUBMITTED
+  CONFIRMED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+// ==================== PAYMENTS ====================
+model Payment {
+  id              String   @id @default(cuid())
+  invoiceId       String
+  amount          Float
+  paymentMethod   PaymentMethod
+  reference       String?
+  notes           String?
+  createdAt       DateTime @default(now())
+
+  // Relations
+  invoice         SalesInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+}
+
+model SupplierPayment {
+  id              String   @id @default(cuid())
+  invoiceId       String?
+  poId            String?
+  amount          Float
+  paymentMethod   PaymentMethod
+  reference       String?
+  notes           String?
+  createdAt       DateTime @default(now())
+
+  // Relations
+  invoice         PurchaseInvoice? @relation(fields: [invoiceId], references: [id])
+  purchaseOrder   PurchaseOrder?   @relation(fields: [poId], references: [id])
+
+  @@index([invoiceId])
+  @@index([poId])
+}
+
+enum PaymentMethod {
+  CASH
+  CHEQUE
+  BANK_TRANSFER
+  CREDIT_CARD
+  DEBIT_CARD
+  MOBILE_PAYMENT
+  OTHER
+}
+
+// ==================== ACCOUNTING ====================
+model JournalEntry {
+  id          String   @id @default(cuid())
+  entryDate   DateTime
+  reference   String?
+  description String?
+  total       Float
+  createdAt   DateTime @default(now())
+
+  // Relations
+  lines       JournalLine[]
+
+  @@index([entryDate])
+}
+
+model JournalLine {
+  id        String   @id @default(cuid())
+  entryId   String
+  accountId String
+  debit     Float    @default(0)
+  credit    Float    @default(0)
+
+  // Relations
+  entry     JournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account   ChartOfAccount @relation(fields: [accountId], references: [id])
+
+  @@index([entryId])
+}
+
+model ChartOfAccount {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  type        AccountType
+  description String?
+  balance     Float    @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  // Relations
+  journalLines JournalLine[]
+
+  @@index([code])
+}
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+model Expense {
+  id            String   @id @default(cuid())
+  expenseDate   DateTime
+  category      String
+  amount        Float
+  reference     String?
+  description   String?
+  attachments   String?
+  status        ExpenseStatus @default(PENDING)
+  createdAt     DateTime @default(now())
+
+  @@index([expenseDate])
+  @@index([status])
+}
+
+enum ExpenseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PAID
+}
+
+// ==================== REPORTS ====================
+model DailyReport {
+  id              String   @id @default(cuid())
+  reportDate      DateTime
+  totalSales      Float    @default(0)
+  totalPurchases  Float    @default(0)
+  totalExpenses   Float    @default(0)
+  totalPayments   Float    @default(0)
+  totalReceived   Float    @default(0)
+  netIncome       Float    @default(0)
+  createdAt       DateTime @default(now())
+
+  @@unique([reportDate])
+  @@index([reportDate])
+}
