@@ -47,13 +47,15 @@ jobs:
       - name: Lint code
         working-directory: backend
         run: npm run lint
-        continue-on-error: true
 
       - name: Setup database
         working-directory: backend
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/erp_test
-        run: npx prisma migrate deploy
+        run: |
+          npx prisma validate
+          npx prisma generate
+          npx prisma migrate deploy
 
       - name: Run tests
         working-directory: backend
@@ -61,7 +63,6 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/erp_test
           NODE_ENV: test
         run: npm test
-        continue-on-error: true
 
   build:
     needs: test

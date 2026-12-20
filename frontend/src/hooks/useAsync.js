@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useUI } from '../context/UIContext';
 
 export const useAsync = (asyncFunction, immediate = true) => {
@@ -36,7 +36,7 @@ export const usePagination = (initialPage = 1, initialLimit = 10) => {
 export const useDebounce = (value, delay = 500) => {
   const [debouncedValue, setDebouncedValue] = useState(value);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const handler = setTimeout(() => setDebouncedValue(value), delay);
     return () => clearTimeout(handler);
   }, [value, delay]);
