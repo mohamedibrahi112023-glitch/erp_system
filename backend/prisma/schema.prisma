@@ -260,7 +260,8 @@ model Warehouse {
 
   // Relations
   stocks    WarehouseStock[]
-  transfers StockTransfer[]
+  outgoingTransfers StockTransfer[] @relation("FromWarehouse")
+  incomingTransfers StockTransfer[] @relation("ToWarehouse")
 
   @@index([name])
 }
