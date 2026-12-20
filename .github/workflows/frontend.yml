@@ -76,12 +76,25 @@ jobs:
         with:
           fetch-depth: 0
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
       - name: Deploy to Vercel
-        uses: vercel/action@master
+        working-directory: frontend
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-        with:
-          working-directory: frontend
-          environment: VITE_API_URL=${{ secrets.VITE_API_URL_PRODUCTION }}
+          VITE_API_URL_PRODUCTION: ${{ secrets.VITE_API_URL_PRODUCTION }}
+        run: |
+          missing=0
+          for key in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID VITE_API_URL_PRODUCTION; do
+            if [[ -z "${!key}" ]]; then
+              echo "::error::Missing repository secret $key"
+              missing=1
+            fi
+          done
+          if (( missing )); then exit 1; fi
+          [[ "$VITE_API_URL_PRODUCTION" == https://*/api ]] || { echo "::error::Expected HTTPS API URL ending in /api"; exit 1; }
+          npx --yes vercel deploy --prod --yes --token "$VERCEL_TOKEN" --build-env "VITE_API_URL=$VITE_API_URL_PRODUCTION"

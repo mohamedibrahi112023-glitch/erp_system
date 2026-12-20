@@ -90,9 +90,22 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
       - name: Deploy to Railway
+        working-directory: backend
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RAILWAY_SERVICE: ${{ secrets.RAILWAY_SERVICE }}
         run: |
-          npm install -g @railway/cli
-          railway deploy --force
+          missing=0
+          for key in RAILWAY_TOKEN RAILWAY_SERVICE; do
+            if [[ -z "${!key}" ]]; then
+              echo "::error::Missing repository secret $key"
+              missing=1
+            fi
+          done
+          if (( missing )); then exit 1; fi
+          npx --yes @railway/cli up . --path-as-root --ci --service "$RAILWAY_SERVICE"
