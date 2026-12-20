@@ -4,19 +4,6 @@
   "installCommand": "npm install",
   "framework": "vite",
   "outputDirectory": "dist",
-  "env": {
-    "VITE_API_URL": "@api_url"
-  },
-  "env.production": {
-    "VITE_API_URL": "@api_url_production"
-  },
-  "regions": ["iad"],
-  "functions": {
-    "src/api/**/*.js": {
-      "memory": 512,
-      "maxDuration": 10
-    }
-  },
   "headers": [
     {
       "source": "/(.*)",
@@ -59,8 +46,8 @@
   ],
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "${VITE_API_URL}/:path*"
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ],
   "redirects": [
